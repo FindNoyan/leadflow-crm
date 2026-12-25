@@ -136,9 +136,31 @@ supabase/schema.sql   Tables + Row Level Security policies
   clearly labelled demo answers and demo drafts instead of a failure.
   Demo data never leaves the demo: it is only used to illustrate the UI.
 
+## Evals
+
+Lead scoring behaviour is measured, not assumed:
+
+```bash
+npm run eval
+```
+
+`evals/scoring.golden.json` holds 30 labelled cases covering every scoring
+rule and its boundaries (follow-up due today / in 3 days / in 4 days, note
+exactly 7 vs 8 days old, Won/Lost overriding overdue follow-ups, and so on).
+`evals/run-evals.mjs` runs them against the real `scoreLead()` and reports
+accuracy, per-class precision/recall, and a confusion matrix, exiting
+non-zero on any disagreement.
+
+Honest scope: scoring is deterministic and rule-based, so this is a
+spec-compliance eval, not ML accuracy. The labels encode the intended
+product behaviour; if a rule changes on purpose, the labels change in the
+same commit and the diff shows exactly which behaviours moved. Current
+result: 30/30 (Hot support 10, Warm 9, Cold 11).
+
 ## Notes and limits
 
-- This version has no tests and no email sending.
+- Scoring has a golden-dataset eval (`npm run eval`, see above). There is
+  no email sending yet; drafts are copy-and-send by the user.
 - Demo mode is a viewing aid, not a second database: nothing typed in demo
   mode is saved anywhere.
 - If Supabase is configured but a table is missing (schema not run), lead
