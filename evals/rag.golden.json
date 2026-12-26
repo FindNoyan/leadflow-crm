@@ -1,0 +1,379 @@
+{
+  "cases": [
+    {
+      "expectTop": "L2",
+      "mustExclude": [
+        "L1",
+        "L4"
+      ],
+      "mustInclude": [
+        "L2"
+      ],
+      "name": "city + service finds the Lahore booking lead",
+      "question": "Which leads in Lahore need booking automation?"
+    },
+    {
+      "expectTop": "L1",
+      "mustExclude": [
+        "L2",
+        "L3"
+      ],
+      "mustInclude": [
+        "L1"
+      ],
+      "name": "company + city + service finds the textiles lead",
+      "question": "Faisalabad textiles chatbot"
+    },
+    {
+      "expectTop": "L4",
+      "mustExclude": [
+        "L6",
+        "L2"
+      ],
+      "mustInclude": [
+        "L4"
+      ],
+      "name": "city + company finds the Karachi cosmetics lead",
+      "question": "Karachi cosmetics owner"
+    },
+    {
+      "expectTop": "L6",
+      "mustExclude": [
+        "L2",
+        "L5"
+      ],
+      "mustInclude": [
+        "L6",
+        "L7"
+      ],
+      "name": "shared city + service returns both Sydney chatbot leads, newest first",
+      "question": "Sydney chatbot"
+    },
+    {
+      "expectTop": "L1",
+      "mustExclude": [
+        "L7",
+        "L8",
+        "L3"
+      ],
+      "mustInclude": [
+        "L1",
+        "L4"
+      ],
+      "name": "overdue intent surfaces open overdue leads, never Won/Lost",
+      "question": "Which follow-ups are overdue?"
+    },
+    {
+      "expectTop": "L1",
+      "mustExclude": [
+        "L7",
+        "L8"
+      ],
+      "mustInclude": [
+        "L1",
+        "L4"
+      ],
+      "name": "missed follow-up is treated as overdue intent",
+      "question": "Any missed follow-up?"
+    },
+    {
+      "expectTop": "L5",
+      "mustExclude": [
+        "L3",
+        "L7",
+        "L8"
+      ],
+      "mustInclude": [
+        "L1",
+        "L2",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "name": "follow-up intent excludes closed leads and leads with no date",
+      "question": "Show my follow-ups"
+    },
+    {
+      "expectTop": "L3",
+      "mustExclude": [
+        "L1",
+        "L2"
+      ],
+      "mustInclude": [
+        "L3",
+        "L6"
+      ],
+      "name": "note text is searchable (pricing and demo)",
+      "question": "Who asked for pricing and a demo?"
+    },
+    {
+      "expectTop": "L3",
+      "mustExclude": [
+        "L2",
+        "L5"
+      ],
+      "mustInclude": [
+        "L3"
+      ],
+      "name": "stage + company finds the meeting lead",
+      "question": "Meeting stage logistics"
+    },
+    {
+      "expectTop": "L7",
+      "mustExclude": [
+        "L2"
+      ],
+      "mustInclude": [
+        "L7"
+      ],
+      "name": "stage term finds the Won Sydney lead",
+      "question": "Won chatbot in Sydney"
+    },
+    {
+      "expectTop": "L8",
+      "mustExclude": [
+        "L1",
+        "L2"
+      ],
+      "mustInclude": [
+        "L8"
+      ],
+      "name": "lost reason in notes is retrievable",
+      "question": "Lost on budget"
+    },
+    {
+      "expectTop": "L1",
+      "mustExclude": [
+        "L2",
+        "L3"
+      ],
+      "mustInclude": [
+        "L1",
+        "L4"
+      ],
+      "name": "source + service ranks LinkedIn chatbot leads first",
+      "question": "LinkedIn chatbot leads"
+    },
+    {
+      "expectTop": "L4",
+      "mustExclude": [
+        "L1",
+        "L2"
+      ],
+      "mustInclude": [
+        "L4"
+      ],
+      "name": "exact name lookup",
+      "question": "Tell me about Fatima Noor"
+    },
+    {
+      "expectTop": "L5",
+      "mustExclude": [
+        "L2",
+        "L6"
+      ],
+      "mustInclude": [
+        "L5"
+      ],
+      "name": "city + company finds the Multan lead",
+      "question": "Multan traders"
+    },
+    {
+      "expectTop": "L2",
+      "mustExclude": [
+        "L1",
+        "L4"
+      ],
+      "mustInclude": [
+        "L2"
+      ],
+      "name": "referral + city + service stacks to one lead",
+      "question": "Referral booking in Lahore"
+    },
+    {
+      "expectLength": 2,
+      "expectTop": "L1",
+      "limit": 2,
+      "mustExclude": [
+        "L6",
+        "L7",
+        "L8"
+      ],
+      "mustInclude": [
+        "L1",
+        "L4"
+      ],
+      "name": "limit caps the sources sent to the prompt",
+      "question": "chatbot"
+    },
+    {
+      "expectEmpty": true,
+      "expectTop": null,
+      "mustExclude": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "L7",
+        "L8"
+      ],
+      "mustInclude": [],
+      "name": "unrelated question retrieves nothing instead of inventing a source",
+      "question": "quantum blockchain hospital"
+    },
+    {
+      "expectEmpty": true,
+      "expectTop": null,
+      "mustExclude": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "L7",
+        "L8"
+      ],
+      "mustInclude": [],
+      "name": "aggregate question retrieves nothing (summary answers it)",
+      "question": "How many leads do I have?"
+    }
+  ],
+  "description": "Golden questions for LeadFlow RAG v1 retrieval (lib/retrieval.js). Fixture leads are synthetic eval data, not real customers. followUpInDays is materialized relative to today by the runner so overdue cases never drift. Each case pins the expected top source, sources that must be retrieved, and sources that must NOT be retrieved (the anti-hallucination side: wrong or closed leads should not reach the prompt).",
+  "expectedSummary": {
+    "counts": {
+      "Contacted": 2,
+      "Lost": 1,
+      "Meeting": 1,
+      "New": 2,
+      "Replied": 1,
+      "Won": 1
+    },
+    "overdue": 2,
+    "total": 8
+  },
+  "leads": [
+    {
+      "city": "Faisalabad",
+      "company": "Khan Textiles",
+      "created_at": "2026-12-20T09:00:00.000Z",
+      "followUpInDays": -2,
+      "id": "L1",
+      "name": "Ahmed Khan",
+      "notes": [
+        {
+          "body": "No chatbot on their website."
+        }
+      ],
+      "service_needed": "AI chatbot for customer queries",
+      "source": "LinkedIn",
+      "stage": "New"
+    },
+    {
+      "city": "Lahore",
+      "company": "Malik Interiors",
+      "created_at": "2026-12-19T09:00:00.000Z",
+      "followUpInDays": 1,
+      "id": "L2",
+      "name": "Sara Malik",
+      "notes": [],
+      "service_needed": "Booking automation",
+      "source": "Referral",
+      "stage": "New"
+    },
+    {
+      "city": "Manchester",
+      "company": "Smith Logistics",
+      "created_at": "2026-12-18T09:00:00.000Z",
+      "followUpInDays": null,
+      "id": "L3",
+      "name": "David Smith",
+      "notes": [
+        {
+          "body": "Asked for pricing and a short demo."
+        }
+      ],
+      "service_needed": "Workflow automation audit",
+      "source": "Upwork",
+      "stage": "Meeting"
+    },
+    {
+      "city": "Karachi",
+      "company": "Noor Cosmetics",
+      "created_at": "2026-12-17T09:00:00.000Z",
+      "followUpInDays": -5,
+      "id": "L4",
+      "name": "Fatima Noor",
+      "notes": [
+        {
+          "body": "Owner handles messages herself."
+        }
+      ],
+      "service_needed": "AI chatbot for customer queries",
+      "source": "LinkedIn",
+      "stage": "Contacted"
+    },
+    {
+      "city": "Multan",
+      "company": "Raza Traders",
+      "created_at": "2026-12-16T09:00:00.000Z",
+      "followUpInDays": 3,
+      "id": "L5",
+      "name": "Ali Raza",
+      "notes": [],
+      "service_needed": "Lead follow-up automation",
+      "source": "LinkedIn",
+      "stage": "Contacted"
+    },
+    {
+      "city": "Sydney",
+      "company": "Wilson Studio",
+      "created_at": "2026-12-15T09:00:00.000Z",
+      "followUpInDays": 2,
+      "id": "L6",
+      "name": "Emma Wilson",
+      "notes": [
+        {
+          "body": "Replied asking for pricing."
+        }
+      ],
+      "service_needed": "Chatbot and booking flow",
+      "source": "Upwork",
+      "stage": "Replied"
+    },
+    {
+      "city": "Sydney",
+      "company": "Farooq Dental",
+      "created_at": "2026-12-14T09:00:00.000Z",
+      "followUpInDays": -10,
+      "id": "L7",
+      "name": "Omar Farooq",
+      "notes": [
+        {
+          "body": "Closed. Chatbot setup agreed."
+        }
+      ],
+      "service_needed": "Chatbot setup",
+      "source": "Referral",
+      "stage": "Won"
+    },
+    {
+      "city": "New York",
+      "company": "Carter Retail",
+      "created_at": "2026-12-13T09:00:00.000Z",
+      "followUpInDays": -9,
+      "id": "L8",
+      "name": "John Carter",
+      "notes": [
+        {
+          "body": "Lost on budget. Keep for a later re-approach."
+        }
+      ],
+      "service_needed": "Chatbot setup",
+      "source": "Upwork",
+      "stage": "Lost"
+    }
+  ]
+}
