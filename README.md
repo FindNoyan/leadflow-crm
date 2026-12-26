@@ -110,7 +110,8 @@ app/api/ai/           Server-only AI routes (chat, draft) — the only place
 components/           Navbar, lead card, demo banner, lead detail, AI chat,
                       score badge
 lib/                  Supabase client, demo data, leads hook (live + demo
-                      modes), rule-based scoring, server-only AI helpers
+                      modes), rule-based scoring, pure RAG retrieval
+                      (lib/retrieval.js), server-only AI helpers
 supabase/schema.sql   Tables + Row Level Security policies
 ```
 
@@ -157,9 +158,25 @@ product behaviour; if a rule changes on purpose, the labels change in the
 same commit and the diff shows exactly which behaviours moved. Current
 result: 30/30 (Hot support 10, Warm 9, Cold 11).
 
+RAG retrieval is measured the same way. `evals/rag.golden.json` holds 18
+golden questions over 8 synthetic fixture leads (city/service/source/stage
+matching, note search, overdue and follow-up intent, source limit, and
+questions that must retrieve nothing). Each case pins the expected top
+source, sources that must be retrieved, and sources that must not reach the
+prompt. `evals/run-rag-eval.mjs` runs them against the real
+`retrieveRelevant()` in `lib/retrieval.js` (extracted as a pure module so it
+can be measured offline, no Gemini key needed) and reports top-1 source
+accuracy, must-include recall, and exclusion violations. Current result:
+18/18 cases, top-1 18/18, recall 26/26, 0 exclusion violations. Honest
+scope: this measures which leads reach the prompt as sources, not Gemini's
+final wording — that retrieval layer is where v1 prevents hallucinated
+sources. It already caught one bug: Won/Lost leads could surface for
+follow-up questions; the eval now pins that they never do.
+
 ## Notes and limits
 
-- Scoring has a golden-dataset eval (`npm run eval`, see above). There is
+- Scoring and RAG retrieval have golden-dataset evals (`npm run eval`, see
+  above). There is
   no email sending yet; drafts are copy-and-send by the user.
 - Demo mode is a viewing aid, not a second database: nothing typed in demo
   mode is saved anywhere.
