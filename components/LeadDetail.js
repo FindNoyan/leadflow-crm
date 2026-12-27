@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLeads } from '../lib/useLeads';
 import { supabase } from '../lib/supabaseClient';
 import { STAGES } from '../lib/demoData';
+import { nextAction, planOutreachSent } from '../lib/workflow';
 import ScoreBadge from './ScoreBadge';
 
 export default function LeadDetail({ leadId }) {
@@ -20,6 +21,8 @@ export default function LeadDetail({ leadId }) {
   const [draftLoading, setDraftLoading] = useState(false);
   const [draftError, setDraftError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [markingSent, setMarkingSent] = useState(false);
+  const [sentMessage, setSentMessage] = useState('');
 
   const lead = leads.find((item) => item.id === leadId);
 
@@ -120,6 +123,32 @@ export default function LeadDetail({ leadId }) {
     }
   }
 
+  // Human approval gate: the user copied, edited, and sent the draft
+  // themselves. This only records that fact: stage, follow-up date, and
+  // a timeline note (lib/workflow.js decides the exact bookkeeping).
+  async function handleMarkSent() {
+    const plan = planOutreachSent(lead);
+    if (!plan) return;
+    setMarkingSent(true);
+    setDraftError('');
+    try {
+      if (Object.keys(plan.patch).length > 0) {
+        await updateLead(lead.id, plan.patch);
+      }
+      const note = await addNote(lead.id, plan.noteBody);
+      if (mode === 'live') {
+        setNotes((prev) => [...prev, note]);
+      }
+      setDraft('');
+      setCopied(false);
+      setSentMessage('Marked as sent. Stage, follow-up date, and timeline note updated.');
+    } catch (error) {
+      setDraftError(error.message);
+    } finally {
+      setMarkingSent(false);
+    }
+  }
+
   async function handleCopyDraft() {
     try {
       await navigator.clipboard.writeText(draft);
@@ -178,6 +207,12 @@ export default function LeadDetail({ leadId }) {
           <p>
             <strong>Priority:</strong> <ScoreBadge lead={lead} showReason />
           </p>
+          <p>
+            <strong>Next action:</strong> {nextAction(lead).label}
+            {nextAction(lead).detail ? (
+              <span className="muted"> — {nextAction(lead).detail}</span>
+            ) : null}
+          </p>
           <button className="btn btn-danger" onClick={handleDelete}>
             Delete lead
           </button>
@@ -190,6 +225,7 @@ export default function LeadDetail({ leadId }) {
             and send it yourself. The AI never sends a message.
           </p>
           {draftError ? <p className="error">{draftError}</p> : null}
+          {sentMessage ? <p className="muted">{sentMessage}</p> : null}
           {draft ? (
             <div>
               {draftIsDemo ? (
@@ -198,7 +234,16 @@ export default function LeadDetail({ leadId }) {
               <p className="draft-box">{draft}</p>
               <button className="btn btn-ghost" onClick={handleCopyDraft}>
                 {copied ? 'Copied' : 'Copy draft'}
-              </button>
+              </button>{' '}
+              {planOutreachSent(lead) ? (
+                <button
+                  className="btn btn-primary"
+                  onClick={handleMarkSent}
+                  disabled={markingSent}
+                >
+                  {markingSent ? 'Saving…' : 'I sent this — mark sent'}
+                </button>
+              ) : null}
             </div>
           ) : null}
           <button
