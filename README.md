@@ -16,6 +16,12 @@ Security). No heavy UI dependencies, so a free Vercel deploy stays simple.
   comes only from your leads and notes (RAG v1, see below).
 - AI outreach drafts on the lead detail page: a short personalized draft
   you copy, edit, and send yourself. The AI never sends a message.
+- Workflow loop: every lead shows its one next action (follow up, reply
+  and book, confirm the meeting, and so on, from `lib/workflow.js`).
+  After sending a draft yourself, "I sent this — mark sent" records the
+  human approval: a New lead moves to Contacted, a follow-up is scheduled
+  3 days out, and a dated timeline note starts reply tracking. Later
+  stages never move backwards, and closed leads have no outreach step.
 - Rule-based lead scoring: every lead shows a Hot, Warm, or Cold badge with
   a one-line reason, computed from stage, follow-up date, and note recency.
   No API call is involved, so scoring works in demo mode too.
@@ -111,7 +117,8 @@ components/           Navbar, lead card, demo banner, lead detail, AI chat,
                       score badge
 lib/                  Supabase client, demo data, leads hook (live + demo
                       modes), rule-based scoring, pure RAG retrieval
-                      (lib/retrieval.js), server-only AI helpers
+                      (lib/retrieval.js), pure workflow loop
+                      (lib/workflow.js), server-only AI helpers
 supabase/schema.sql   Tables + Row Level Security policies
 ```
 
@@ -172,6 +179,13 @@ scope: this measures which leads reach the prompt as sources, not Gemini's
 final wording — that retrieval layer is where v1 prevents hallucinated
 sources. It already caught one bug: Won/Lost leads could surface for
 follow-up questions; the eval now pins that they never do.
+
+The workflow loop is measured the same way. `evals/run-workflow-eval.mjs`
+holds 21 golden cases for `lib/workflow.js`: every next-action rule
+(including Won/Lost overriding an overdue follow-up) and the
+mark-sent bookkeeping (New moves to Contacted with a follow-up 3 days
+out, Replied/Meeting keep their stage and existing follow-up date,
+closed leads return no plan). Current result: 21/21.
 
 ## Notes and limits
 

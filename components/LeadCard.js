@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { STAGES } from '../lib/demoData';
 import ScoreBadge from './ScoreBadge';
+import { nextAction } from '../lib/workflow';
 
 export default function LeadCard({ lead, showStageSelect, onStageChange }) {
   return (
@@ -13,6 +14,7 @@ export default function LeadCard({ lead, showStageSelect, onStageChange }) {
         {lead.city ? `, ${lead.city}` : ''}
       </p>
       {lead.service_needed ? <p className="lead-meta">{lead.service_needed}</p> : null}
+      <p className="lead-meta">Next: {nextAction(lead).label}</p>
       <div className="lead-footer">
         <span className="tag">{lead.source || 'Other'}</span>
         <ScoreBadge lead={lead} />
