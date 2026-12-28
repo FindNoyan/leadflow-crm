@@ -118,7 +118,8 @@ components/           Navbar, lead card, demo banner, lead detail, AI chat,
 lib/                  Supabase client, demo data, leads hook (live + demo
                       modes), rule-based scoring, pure RAG retrieval
                       (lib/retrieval.js), pure workflow loop
-                      (lib/workflow.js), server-only AI helpers
+                      (lib/workflow.js), lead write guard
+                      (lib/leadGuard.js), server-only AI helpers
 supabase/schema.sql   Tables + Row Level Security policies
 ```
 
@@ -186,6 +187,17 @@ holds 21 golden cases for `lib/workflow.js`: every next-action rule
 mark-sent bookkeeping (New moves to Contacted with a follow-up 3 days
 out, Replied/Meeting keep their stage and existing follow-up date,
 closed leads return no plan). Current result: 21/21.
+
+Data reliability is measured the same way. Every lead write (create and
+update, live and demo) passes through `lib/leadGuard.js`: only whitelisted
+columns are written, values are trimmed and validated (email shape, phone
+length, stage list, follow-up date), and the same person cannot be added
+twice — duplicates are matched on normalized email first, then phone, so
+`+92 300 ...` and `0300 ...` count as one number. `evals/run-lead-guard-eval.mjs`
+holds 22 golden cases for that guard. Honest limit: the duplicate check
+runs against leads loaded in the browser, so it stops normal double entry;
+two tabs submitting at the same moment could still both pass. A Postgres
+unique index is the hard guarantee and is a separate schema step.
 
 ## Notes and limits
 
