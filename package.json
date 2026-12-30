@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "eval": "node evals/run-evals.mjs && node evals/run-rag-eval.mjs && node evals/run-workflow-eval.mjs && node evals/run-lead-guard-eval.mjs"
+    "eval": "node evals/run-evals.mjs && node evals/run-rag-eval.mjs && node evals/run-workflow-eval.mjs && node evals/run-lead-guard-eval.mjs && node evals/run-csv-import-eval.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
