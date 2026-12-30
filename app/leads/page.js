@@ -5,6 +5,7 @@ import { useLeads } from '../../lib/useLeads';
 import { STAGES, SOURCES } from '../../lib/demoData';
 import DemoBanner from '../../components/DemoBanner';
 import LeadCard from '../../components/LeadCard';
+import { planCsvImport } from '../../lib/csvImport';
 
 const EMPTY_FORM = {
   name: '',
@@ -19,13 +20,16 @@ const EMPTY_FORM = {
 };
 
 export default function LeadsPage() {
-  const { mode, loading, leads, createLead } = useLeads();
+  const { mode, loading, leads, createLead, importLeads } = useLeads();
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState('');
+  const [importError, setImportError] = useState('');
 
   const sources = useMemo(() => {
     const found = new Set(leads.map((lead) => lead.source).filter(Boolean));
@@ -69,6 +73,33 @@ export default function LeadsPage() {
       setFormError(error.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleImport(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setImporting(true);
+    setImportError('');
+    setImportResult('');
+    try {
+      const plan = planCsvImport(await file.text(), leads);
+      const imported = await importLeads(plan.toImport.map((item) => item.lead));
+      const skippedText = plan.skipped
+        .slice(0, 5)
+        .map((item) => `Row ${item.row}: ${item.reason}`)
+        .join(' ');
+      setImportResult(
+        `Imported ${imported} lead${imported === 1 ? '' : 's'}.` +
+          (plan.skipped.length
+            ? ` Skipped ${plan.skipped.length}: ${skippedText}${plan.skipped.length > 5 ? ' …' : ''}`
+            : ' No rows skipped.'),
+      );
+    } catch (error) {
+      setImportError(error.message);
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -163,6 +194,29 @@ export default function LeadsPage() {
             {saving ? 'Saving…' : 'Add lead'}
           </button>
         </form>
+      </section>
+
+      <section className="form-card">
+        <h2>Import leads from CSV</h2>
+        <p className="muted">
+          Bring leads in from a spreadsheet or another CRM export. The file needs a header row
+          with at least a name column; company, city, source, stage, service needed, email,
+          phone, and follow-up date are picked up when present. Duplicates (same email or
+          phone) and invalid rows are skipped and reported, never imported twice.
+        </p>
+        {importError ? <p className="error">{importError}</p> : null}
+        {importResult ? <p role="status">{importResult}</p> : null}
+        <label className="field">
+          <span>CSV file</span>
+          <input
+            className="input"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleImport}
+            disabled={importing}
+          />
+        </label>
+        {importing ? <p className="muted">Importing…</p> : null}
       </section>
 
       {filtered.length === 0 ? (

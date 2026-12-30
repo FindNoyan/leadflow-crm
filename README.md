@@ -7,7 +7,13 @@ Security). No heavy UI dependencies, so a free Vercel deploy stays simple.
 ## What it does
 
 - Dashboard with total leads and per-stage counts, plus recent leads.
-- Leads list with search and stage/source filters, and an add-lead form.
+- Leads list with search and stage/source filters, an add-lead form, and
+  CSV import: bring leads in from a spreadsheet or another CRM export
+  (header row with at least a name column; company, city, source, stage,
+  service needed, email, phone, and follow-up date are picked up when
+  present, including common export header names like "Email Address" or
+  "Mobile Number"). Duplicates and invalid rows are skipped and reported
+  by spreadsheet row number, never imported twice.
 - Pipeline kanban with 6 stages: New, Contacted, Replied, Meeting, Won, Lost.
   Move a lead with its stage dropdown.
 - Lead detail page with contact info, stage, follow-up date, notes, and delete.
@@ -119,7 +125,8 @@ lib/                  Supabase client, demo data, leads hook (live + demo
                       modes), rule-based scoring, pure RAG retrieval
                       (lib/retrieval.js), pure workflow loop
                       (lib/workflow.js), lead write guard
-                      (lib/leadGuard.js), server-only AI helpers
+                      (lib/leadGuard.js), CSV import planner
+                      (lib/csvImport.js), server-only AI helpers
 supabase/schema.sql   Tables + Row Level Security policies
 ```
 
@@ -198,6 +205,18 @@ holds 22 golden cases for that guard. Honest limit: the duplicate check
 runs against leads loaded in the browser, so it stops normal double entry;
 two tabs submitting at the same moment could still both pass. A Postgres
 unique index is the hard guarantee and is a separate schema step.
+
+CSV import is measured the same way. `lib/csvImport.js` turns CSV text
+into an import plan — rows safe to insert plus skipped rows with plain
+reasons — and every planned row passes through the same lead guard, so
+an imported lead gets the same validation and duplicate rules as one
+typed into the form (including duplicates inside the file itself).
+`evals/run-csv-import-eval.mjs` holds 16 golden cases: quoted fields
+with commas and line breaks, export header aliases, duplicate skipping
+by email and by local/international phone, invalid rows skipped while
+valid neighbours import, and the 500-row-per-file cap. Current result:
+16/16. Honest limits: notes are not imported, and files over 500 rows
+must be split.
 
 ## Notes and limits
 
