@@ -31,6 +31,21 @@ create index if not exists leads_owner_id_idx on public.leads (owner_id);
 create index if not exists leads_stage_idx on public.leads (stage);
 create index if not exists lead_notes_lead_id_idx on public.lead_notes (lead_id);
 
+-- Duplicate-lead hard guarantee (one owner cannot hold the same person
+-- twice). The app guard (lib/leadGuard.js) catches normal double entry;
+-- these indexes also stop two tabs/devices submitting at the same moment.
+-- Email matches case-insensitively; phone matches on the last 10 digits,
+-- so +92 300 ... and 0300 ... count as one number, same as the app guard.
+-- Empty email/phone are excluded: many leads legitimately have neither.
+-- Existing databases: run supabase/migrations/2026-12-31-unique-lead-contact.sql
+-- instead (it includes duplicate-check queries to run first).
+create unique index if not exists leads_owner_email_unique_idx
+  on public.leads (owner_id, lower(btrim(email)))
+  where btrim(email) <> '';
+create unique index if not exists leads_owner_phone_unique_idx
+  on public.leads (owner_id, right(regexp_replace(phone, '[^0-9]', '', 'g'), 10))
+  where length(regexp_replace(phone, '[^0-9]', '', 'g')) >= 7;
+
 -- Row Level Security: every user sees and changes only their own rows.
 alter table public.leads enable row level security;
 alter table public.lead_notes enable row level security;
