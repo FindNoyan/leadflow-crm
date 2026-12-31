@@ -201,10 +201,16 @@ columns are written, values are trimmed and validated (email shape, phone
 length, stage list, follow-up date), and the same person cannot be added
 twice — duplicates are matched on normalized email first, then phone, so
 `+92 300 ...` and `0300 ...` count as one number. `evals/run-lead-guard-eval.mjs`
-holds 22 golden cases for that guard. Honest limit: the duplicate check
-runs against leads loaded in the browser, so it stops normal double entry;
-two tabs submitting at the same moment could still both pass. A Postgres
-unique index is the hard guarantee and is a separate schema step.
+holds 22 golden cases for that guard. The browser check stops normal
+double entry; Postgres unique indexes are the hard guarantee behind it,
+so two tabs submitting at the same moment cannot both win. Fresh
+installs get the indexes from `supabase/schema.sql`; an existing
+database runs `supabase/migrations/2026-12-31-unique-lead-contact.sql`
+once (it starts with duplicate-check queries to run first). When the
+database stops a duplicate, `lib/dbErrors.js` turns the raw Postgres
+error into the same plain wording as the guard, and
+`evals/run-db-errors-eval.mjs` holds 9 golden cases for that mapping.
+Current result: 9/9.
 
 CSV import is measured the same way. `lib/csvImport.js` turns CSV text
 into an import plan — rows safe to insert plus skipped rows with plain
