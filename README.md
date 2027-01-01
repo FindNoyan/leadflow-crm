@@ -42,6 +42,75 @@ Security). No heavy UI dependencies, so a free Vercel deploy stays simple.
   only and are not saved. A logged-in user sees and manages only their own
   leads, enforced by Row Level Security.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Capture["Lead capture"]
+        FORM["Add-lead form"]
+        CSV["CSV import<br/>lib/csvImport.js"]
+        WH["Webhook intake planning<br/>lib/webhookIntake.js<br/>(route slice next)"]
+    end
+    GUARD["Lead guard<br/>lib/leadGuard.js<br/>whitelist + validation + dedupe"]
+    DB[("Supabase Postgres<br/>leads + lead_notes<br/>RLS per owner + unique indexes")]
+    subgraph Product["Pipeline"]
+        SCORE["Rule-based scoring<br/>lib/scoring.js"]
+        FLOW["Workflow loop<br/>lib/workflow.js<br/>next action + human-approved mark-sent"]
+        BOARD["Dashboard / leads / kanban"]
+    end
+    subgraph AI["AI layer (server-only)"]
+        RET["RAG retrieval<br/>lib/retrieval.js"]
+        GEM["Gemini via app/api/ai/*<br/>key never in browser"]
+    end
+    FORM --> GUARD
+    CSV --> GUARD
+    WH --> GUARD
+    GUARD --> DB
+    DB --> BOARD
+    DB --> SCORE
+    DB --> FLOW
+    DB --> RET --> GEM
+    FLOW -. "draft copied and sent by the human;<br/>AI never sends" .-> BOARD
+```
+
+Every write path funnels through the same guard, so a lead typed into
+the form, imported from CSV, or planned from a webhook payload gets
+identical validation and duplicate rules. The database adds the hard
+guarantee behind the guard: per-owner unique indexes on email and
+phone (see the database-reliability note under Evals).
+
+## Proof pillars (honest status)
+
+| Pillar | Status | Evidence in this repo |
+| --- | --- | --- |
+| End-to-end workflow | Working, human-gated | Capture (form/CSV) -> scoring badge -> AI draft -> human sends -> mark-sent records approval, stage + follow-up update (`lib/workflow.js`, 21-case eval). No automatic email sending or reply detection yet. |
+| Auth | Working | Supabase Auth email login; Row Level Security scopes every row to its owner; demo mode is labelled and saves nothing. Roles (owner/member) not built yet. |
+| Payments | Not started | Stripe test-mode checkout is planned and will be labelled test mode; it waits on a free Stripe test account. No revenue claims anywhere. |
+| Database reliability | Working | Write guard on every path (22-case eval), per-owner unique indexes in `supabase/schema.sql` + migration for existing databases, friendly duplicate errors (9-case eval). |
+| Evals | Working | 7 golden evals, 134 cases total, `npm run eval` (table below). |
+| Client integrations | Partial | CSV import from spreadsheet/CRM exports (16-case eval); webhook intake planning for generic + HubSpot payloads with idempotency keys (18-case eval). The public webhook route and live HubSpot sync are next. |
+
+## Eval results
+
+All numbers come from the golden sets in `evals/`; dataset sizes are
+stated so the strength of each claim is visible. Run them with
+`npm run eval`.
+
+| Eval | What it measures | Cases | Result |
+| --- | --- | ---: | --- |
+| Scoring | Hot/Warm/Cold rule compliance, incl. boundaries | 30 | 30/30 |
+| RAG retrieval | Which leads reach the AI prompt (top-1, recall, exclusions) | 18 questions / 8 fixture leads | 18/18, top-1 18/18, recall 26/26, 0 exclusions |
+| Workflow loop | Next-action rules + mark-sent bookkeeping | 21 | 21/21 |
+| Lead guard | Whitelist, validation, duplicate matching | 22 | 22/22 |
+| CSV import | Parsing, header aliases, duplicate skipping, row cap | 16 | 16/16 |
+| DB errors | Postgres duplicate errors -> plain wording | 9 | 9/9 |
+| Webhook intake | Payload mapping, dedupe, stage safety, idempotency | 18 | 18/18 |
+
+Honest scope: these are deterministic spec-compliance evals over
+synthetic fixtures, not ML accuracy and not live-user metrics. They
+exist so behaviour changes show up as a failing case in the same commit
+that changes a rule.
+
 ## Routes
 
 - `/` — dashboard with stats and recent leads
