@@ -14,6 +14,12 @@ Security). No heavy UI dependencies, so a free Vercel deploy stays simple.
   present, including common export header names like "Email Address" or
   "Mobile Number"). Duplicates and invalid rows are skipped and reported
   by spreadsheet row number, never imported twice.
+- Inbound webhook intake planning (`lib/webhookIntake.js`): generic
+  form/webhook JSON and HubSpot contact payloads are mapped to leads,
+  cleaned and duplicate-checked by the same lead guard, with an
+  idempotency key per event so a retried delivery cannot create twins.
+  The HTTP route (secret check + owner mapping) is the next slice; no
+  public webhook endpoint is live yet.
 - Pipeline kanban with 6 stages: New, Contacted, Replied, Meeting, Won, Lost.
   Move a lead with its stage dropdown.
 - Lead detail page with contact info, stage, follow-up date, notes, and delete.
@@ -223,6 +229,17 @@ by email and by local/international phone, invalid rows skipped while
 valid neighbours import, and the 500-row-per-file cap. Current result:
 16/16. Honest limits: notes are not imported, and files over 500 rows
 must be split.
+
+Webhook intake is measured the same way. `lib/webhookIntake.js` plans
+one payload (or a HubSpot-style array) against existing leads: create,
+skip as duplicate, or reject with a plain reason. Every planned lead
+passes through the lead guard, stage words from outside can move a lead
+forward to Meeting but never close it as Won/Lost, and each event gets
+an idempotency key (external id first, then email, then phone) so
+retried deliveries dedupe. `evals/run-webhook-intake-eval.mjs` holds 18
+golden cases. Current result: 18/18. Honest limit: this is the planning
+core only — signature verification and owner/workspace mapping belong
+to the HTTP route slice, which is not live yet.
 
 ## Notes and limits
 
