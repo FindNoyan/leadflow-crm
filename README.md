@@ -18,8 +18,13 @@ Security). No heavy UI dependencies, so a free Vercel deploy stays simple.
   form/webhook JSON and HubSpot contact payloads are mapped to leads,
   cleaned and duplicate-checked by the same lead guard, with an
   idempotency key per event so a retried delivery cannot create twins.
-  The HTTP route (secret check + owner mapping) is the next slice; no
-  public webhook endpoint is live yet.
+  The HTTP route is live in code (`POST /api/webhooks/leads`): the sender
+  presents a per-owner secret header, Postgres stores only its SHA-256
+  hash and resolves it to the owner, and a delivery ledger plus the
+  unique indexes stop retries creating duplicates. It accepts nothing
+  until the owner runs the webhook migration and creates an endpoint
+  row (see `supabase/migrations/2027-01-02-webhook-endpoints.sql`); a
+  settings UI for creating endpoints is a later slice.
 - Pipeline kanban with 6 stages: New, Contacted, Replied, Meeting, Won, Lost.
   Move a lead with its stage dropdown.
 - Lead detail page with contact info, stage, follow-up date, notes, and delete.
@@ -49,7 +54,7 @@ flowchart LR
     subgraph Capture["Lead capture"]
         FORM["Add-lead form"]
         CSV["CSV import<br/>lib/csvImport.js"]
-        WH["Webhook intake planning<br/>lib/webhookIntake.js<br/>(route slice next)"]
+        WH["Webhook route<br/>app/api/webhooks/leads<br/>hashed secret + delivery ledger"]
     end
     GUARD["Lead guard<br/>lib/leadGuard.js<br/>whitelist + validation + dedupe"]
     DB[("Supabase Postgres<br/>leads + lead_notes<br/>RLS per owner + unique indexes")]
@@ -87,8 +92,8 @@ phone (see the database-reliability note under Evals).
 | Auth | Working | Supabase Auth email login; Row Level Security scopes every row to its owner; demo mode is labelled and saves nothing. Roles (owner/member) not built yet. |
 | Payments | Not started | Stripe test-mode checkout is planned and will be labelled test mode; it waits on a free Stripe test account. No revenue claims anywhere. |
 | Database reliability | Working | Write guard on every path (22-case eval), per-owner unique indexes in `supabase/schema.sql` + migration for existing databases, friendly duplicate errors (9-case eval). |
-| Evals | Working | 7 golden evals, 134 cases total, `npm run eval` (table below). |
-| Client integrations | Partial | CSV import from spreadsheet/CRM exports (16-case eval); webhook intake planning for generic + HubSpot payloads with idempotency keys (18-case eval). The public webhook route and live HubSpot sync are next. |
+| Evals | Working | 8 golden evals, 150 cases total, `npm run eval` (table below). |
+| Client integrations | Partial | CSV import from spreadsheet/CRM exports (16-case eval); webhook intake for generic + HubSpot payloads with idempotency keys (18-case eval) behind `POST /api/webhooks/leads` (hashed per-owner secret, delivery ledger, 16-case route eval; needs the migration + an endpoint row before it accepts leads). Live HubSpot sync is next. |
 
 ## Eval results
 
@@ -105,6 +110,7 @@ stated so the strength of each claim is visible. Run them with
 | CSV import | Parsing, header aliases, duplicate skipping, row cap | 16 | 16/16 |
 | DB errors | Postgres duplicate errors -> plain wording | 9 | 9/9 |
 | Webhook intake | Payload mapping, dedupe, stage safety, idempotency | 18 | 18/18 |
+| Webhook route | Secret header, batch cap, outcome -> HTTP status | 16 | 16/16 |
 
 Honest scope: these are deterministic spec-compliance evals over
 synthetic fixtures, not ML accuracy and not live-user metrics. They
@@ -121,6 +127,7 @@ that changes a rule.
 - `/signup` — sign up
 - `/api/ai/chat` — server-only AI Assistant route (answers from your own leads)
 - `/api/ai/draft` — server-only outreach draft route (one lead at a time)
+- `POST /api/webhooks/leads` — inbound lead webhook (secret header required)
 
 ## Setup (honest steps, nothing hidden)
 
